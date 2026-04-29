@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>KDP Ads Expert Advisor</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; padding: 16px; line-height: 1.6; }
+.container { max-width: 1200px; margin: 0 auto; }
+
+h1 { text-align: center; color: #38bdf8; margin-bottom: 8px; font-size: 1.6rem; }
+.subtitle { text-align: center; color: #94a3b8; margin-bottom: 24px; font-size: 0.9rem; }
+
+.card { background: #1e293b; border-radius: 12px; padding: 20px; margin-bottom: 16px; border: 1px solid #334155; }
+
+.card h2 { color: #38bdf8; margin-bottom: 14px; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.upload-area { border: 2px dashed #475569; border-radius: 10px; padding: 28px 16px; text-align: center; cursor: pointer; transition: all 0.3s; background: #0f172a; margin-bottom: 12px; }
+.upload-area:hover, .upload-area.dragover { border-color: #38bdf8; background: #1a2942; }
+.upload-icon { font-size: 36px; margin-bottom: 8px; }
+.upload-text { color: #94a3b8; font-size: 14px; }
+.upload-text strong { color: #38bdf8; }
+.file-name { color: #34d399; font-size: 13px; margin-top: 8px; word-break: break-all; }
+
+.or-divider { text-align: center; color: #475569; margin: 16px 0; font-size: 13px; position: relative; }
+.or-divider::before, .or-divider::after { content: ''; position: absolute; top: 50%; width: 40%; height: 1px; background: #334155; }
+.or-divider::before { left: 0; }
+.or-divider::after { right: 0; }
+
+textarea { width: 100%; min-height: 160px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: #e2e8f0; padding: 14px; font-family: monospace; font-size: 13px; resize: vertical; }
+textarea:focus { outline: none; border-color: #38bdf8; }
+
+.btn { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: white; border: none; padding: 14px 28px; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s; display: block; margin: 16px auto; width: 100%; max-width: 320px; }
+.btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(14,165,233,0.3); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+.metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.metric { background: #0f172a; padding: 14px 10px; border-radius: 8px; text-align: center; border: 1px solid #334155; }
+.metric .label { color: #94a3b8; font-size: 11px; margin-bottom: 4px; line-height: 1.3; }
+.metric .value { color: #38bdf8; font-size: 20px; font-weight: 700; }
+
+.table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 10px; border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 640px; }
+th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #334155; }
+th { background: #0f172a; color: #38bdf8; font-weight: 600; font-size: 12px; white-space: nowrap; }
+tr:hover { background: #263548; }
+.badge { display: inline-block; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.badge.good { background: #065f46; color: #34d399; }
+.badge.warning { background: #78350f; color: #fbbf24; }
+.badge.bad { background: #7f1d1d; color: #f87171; }
+.badge.excellent { background: #1e3a5f; color: #38bdf8; }
+
+.recommendation { background: #0f172a; border-left: 4px solid #38bdf8; padding: 14px; margin-bottom: 10px; border-radius: 0 8px 8px 0; }
+.recommendation h3 { color: #38bdf8; margin-bottom: 6px; font-size: 14px; word-break: break-word; }
+.recommendation p { color: #cbd5e1; font-size: 13px; line-height: 1.5; }
+
+.tip { background: linear-gradient(135deg, #1e3a5f, #1e293b); padding: 16px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #2563eb; }
+.tip strong { color: #60a5fa; display: block; margin-bottom: 6px; font-size: 14px; }
+.tip p { color: #cbd5e1; font-size: 13px; line-height: 1.5; margin: 0; }
+
+.hidden { display: none !important; }
+.section-icon { font-size: 18px; }
+
+#loading { text-align: center; padding: 40px 20px; color: #38bdf8; }
+.spinner { border: 3px solid #334155; border-top: 3px solid #38bdf8; border-radius: 50%; width: 36px; height: 36px; animation: spin 1s linear infinite; margin: 0 auto 14px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.expert-source { color: #64748b; font-size: 11px; margin-top: 4px; font-style: italic; }
+.tag { display: inline-block; background: #334155; color: #94a3b8; padding: 2px 8px; border-radius: 4px; font-size: 11px; margin-right: 4px; margin-top: 4px; }
+
+@media (max-width: 600px) {
+  body { padding: 10px; }
+  h1 { font-size: 1.3rem; }
+  .card { padding: 14px; }
+  .metrics-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .metric { padding: 10px 6px; }
+  .metric .value { font-size: 18px; }
+  .btn { padding: 14px 20px; font-size: 15px; }
+  .recommendation { padding: 10px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📊 KDP Ads Expert Advisor</h1>
+  <p class="subtitle">Análisis experto de tus campañas KDP con recomendaciones de los mejores especialistas</p>
+
+  <div class="card">
+    <h2><span class="section-icon">📥</span> Cargar Datos de Campaña</h2>
+
+    <div class="upload-area" id="uploadArea" onclick="document.getElementById('csvInput').click()" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+      <div class="upload-icon">📄</div>
+      <div class="upload-text"><strong>Toca o arrastra tu archivo CSV aquí</strong></div>
+      <div class="upload-text" style="margin-top:6px;">Descarga tu reporte desde Amazon KDP Ads</div>
+      <div class="file-name" id="fileName"></div>
+    </div>
+    <input type="file" id="csvInput" accept=".csv,.tsv,.txt" style="display:none" onchange="handleFileSelect(event)">
+
+    <div class="or-divider">O PEGA TUS DATOS</div>
+
+    <textarea id="dataInput" placeholder="Pega aquí tu extracción de KDP Ads...&#10;&#10;Ejemplo:&#10;Campaña	Grupo	Palabra Clave	Impresiones	Clics	Gastado	Ventas	ACOS&#10;Mi Libro	Grupo A	kdp ads	1200	45	12.50	3	25.0"></textarea>
+    <button class="btn" id="analyzeBtn" onclick="analyze()">🚀 Analizar Campañas</button>
+  </div>
+
+  <div id="loading" class="hidden">
+    <div class="spinner"></div>
+    <p>Analizando tus campañas con criterios de expertos internacionales...</p>
+  </div>
+
+  <div id="results" class="hidden">
+    <div class="card" id="debugCard" style="border-color:#475569; display:none;">
+      <h2><span class="section-icon">🔧</span> Diagnóstico de Lectura</h2>
+      <div id="debugInfo" style="font-size:12px; color:#94a3b8; font-family:monospace; line-height:1.8;"></div>
+    </div>
+    <div class="card">
+      <h2><span class="section-icon">📈</span> Resumen General</h2>
+      <div class="metrics-grid" id="metricsGrid"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="section-icon">🔍</span> Análisis por Palabra Clave</h2>
+      <div class="table-wrapper"><div id="keywordsTable"></div></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="section-icon">💡</span> Recomendaciones de Puja (Expertas)</h2>
+      <div id="recommendations"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="section-icon">🎯</span> Consejos de Marketing Editorial</h2>
+      <div id="tips"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════════════════════
+// KDP ADS EXPERT ADVISOR — Parser Universal v4
+// Soporta TODOS los reportes de Amazon KDP Ads España:
+//   • Resumen de Campañas            → "Nombre de la campaña"
+//   • Grupos de Anuncios             → "Nombre del grupo de anuncios"
+//   • Palabras Clave (Keywords)      → "Palabra clave" + "Tipo de concordancia"
+//   • Términos de Búsqueda           → "Término de búsqueda de los clientes"
+//   • Productos Anunciados           → "ASIN del producto anunciado"
+//   • Targets ASIN                   → "Expresión objetivo"
+// ════════════════════════════════════════════════════════════════════════════════
+
+// ─── UTILIDADES NUMÉRICAS ─────────────────────────────────────────────────────
+function parseEuroNum(str) {
+  if (str === undefined || str === null) return 0;
+  str = String(str).trim().replace(/[€$£%\s]/g, '');
+  if (!str || str === '-' || str === 'N/A' || str === '--') return 0;
+  if (str.includes(',') && str.includes('.')) {
+    str = str.replace(/\./g, '').replace(',', '.');
+  } else if (str.includes(',')) {
+    str = str.replace(',', '.');
+  }
+  return parseFloat(str) || 0;
+}
+
+// ─── DETECCIÓN DE DELIMITADOR ──────────────────────────────────────────────────
+function detectDelimiter(line) {
+  const tabs  = (line.match(/\t/g) || []).length;
+  const semis = (line.match(/;/g)  || []).length;
+  if (tabs  >= 3) return '\t';
+  if (semis >= 3) return ';';
+  const commas = (line.match(/,/g) || []).length;
+  if (commas >= 5) return ',';
+  return '\t';
+}
+
+// ─── SPLIT RESPETANDO COMILLAS ─────────────────────────────────────────────────
+function splitLine(line, delim) {
+  const result = [];
+  let cur = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') { inQ = !inQ; continue; }
+    if (ch === delim && !inQ) { result.push(cur.trim()); cur = ''; continue; }
+    cur += ch;
+  }
+  result.push(cur.trim());
+  return result;
+}
+
+// ─── NORMALIZAR CABECERAS ──────────────────────────────────────────────────────
+function normH(h) {
+  return String(h).toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
+
+// ─── DETECCIÓN DE TIPO DE REPORTE ─────────────────────────────────────────────
+function detectReportType(headers) {
+  const hs = headers.map(normH).join('|');
+  if (hs.includes('termino de busqueda') || hs.includes('search term') || hs.includes('customer search')) return 'searchterm';
+  if (hs.includes('grupo de anuncios') || hs.includes('ad group')) return 'adgroup';
+  if (hs.includes('palabra clave') && hs.includes('concordancia')) return 'keyword';
+  if (hs.includes('palabra clave') || hs.includes('keyword')) return 'keyword';
+  if (hs.includes('asin del producto') || hs.includes('advertised asin')) return 'product';
+  if (hs.includes('expresion objetivo') || hs.includes('target expression') || hs.includes('targeting') || hs.includes('categorias y productos') || hs.includes('categories and products')) return 'target';
+  return 'campaign';
+}
+
+// ─── MAPEO UNIVERSAL DE COLUMNAS ──────────────────────────────────────────────
+function mapColumns(headers, reportType) {
+  const m = {};
+  headers.forEach((h, i) => {
+    const n = normH(h);
+
+    // LABEL PRINCIPAL
+    if      (n === 'termino de busqueda de los clientes' || n.includes('customer search term') || n === 'termino de busqueda') { if (m.label === undefined) m.label = i; }
+    else if (n.includes('nombre del grupo') || n.includes('ad group name'))  { if (m.label === undefined) m.label = i; }
+    else if (n.includes('nombre de la campa') || n.includes('campaign name')) { if (m.label === undefined) m.label = i; }
+    else if (n.includes('asin del producto') || n.includes('advertised asin')) { if (m.label === undefined) m.label = i; }
+    else if (n.includes('expresion objetivo') || n.includes('target expression') || n === 'categorias y productos' || n === 'categories and products' || n === 'targeting expression') { if (m.label === undefined) m.label = i; }
+    else if (n.includes('palabra clave') && !n.includes('num') && !n.includes('concordancia')) { if (m.label === undefined) m.label = i; }
+
+    // MATCH TYPE / SUBLABEL
+    if (n === 'palabras clave' && reportType === 'searchterm') m.matchType = i;
+    else if (n.includes('tipo de concordancia') || n.includes('match type') || n.includes('concordancia')) m.matchType = i;
+
+    // ESTADO
+    if ((n === 'region' || n === 'estado' || n === 'status') && m.status === undefined) m.status = i;
+
+    // MÉTRICAS
+    if (n === 'impresiones' || n === 'impressions') m.impressions = i;
+    if (n === 'clics' || n === 'clicks') m.clicks = i;
+    if (n === 'ctr') m.ctr = i;
+    if (n === 'compras' || n === 'orders' || n === 'purchases') m.orders = i;
+    if (n.includes('indice de compras') || n.includes('purchase rate') || n.includes('conversion rate')) m.convRate = i;
+
+    // GASTO: sin "convertido" primero
+    if (n.includes('coste total') && !n.includes('convertido') && m.spend === undefined) m.spend = i;
+    if ((n === 'spend' || n.includes('total spend')) && m.spend === undefined) m.spend = i;
+    if (n.includes('coste total') && n.includes('convertido') && m.spend === undefined) m.spend = i; // fallback
+
+    // VENTAS
+    if ((n === 'ventas eur' || n === 'ventas' || n === 'sales') && m.sales === undefined) m.sales = i;
+    if (n.includes('ventas') && !n.includes('convertido') && !n.includes('regal') && !n.includes('acos') && m.sales === undefined) m.sales = i;
+    if (n.includes('sales') && !n.includes('acos') && !n.includes('royalt') && m.sales === undefined) m.sales = i;
+
+    // ACOS
+    if (n === 'acos' || n === 'a cos') m.acos = i;
+
+    // CPC
+    if ((n === 'cpc eur' || n === 'cpc' || n === 'coste por clic') && m.cpc === undefined) m.cpc = i;
+
+    // KENP
+    if ((n.includes('kenp le') || n === 'kenp read') && !n.includes('regal')) m.kenp = i;
+    if (n.includes('regal') && n.includes('kenp')) m.kenpRoyalties = i;
+
+    // EXTRA ADGROUP / TARGET
+    if (n.includes('puja predeterminada') || n.includes('default bid')) m.defaultBid = i;
+    // Target report usa "Puja (EUR)" — solo si defaultBid no está ya mapeado
+    if ((n === 'puja eur' || n === 'puja' || n === 'bid eur' || n === 'bid') && m.defaultBid === undefined) m.defaultBid = i;
+    if (n === 'palabras clave' && reportType === 'adgroup') m.numKeywords = i;
+    if (n === 'productos' || n === 'products') m.numProducts = i;
+  });
+  return m;
+}
+
+// ─── PARSER PRINCIPAL ──────────────────────────────────────────────────────────
+function parseData(text) {
+  const lines = text.trim().split(/\r?\n/).filter(l => l.trim());
+  if (lines.length < 2) return null;
+
+  const delim       = detectDelimiter(lines[0]);
+  const rawHeaders  = splitLine(lines[0], delim);
+  const reportType  = detectReportType(rawHeaders);
+  const m           = mapColumns(rawHeaders, reportType);
+
+  // Fallback label: cualquier columna con "campa", "nombre" o "name"
+  if (m.label === undefined) {
+    rawHeaders.forEach((h, i) => {
+      const n = normH(h);
+      if (m.label === undefined && (n.includes('campa') || n.includes('nombre') || n.includes('name'))) m.label = i;
+    });
+  }
+
+  const reportLabels = {
+    campaign:   'Campañas',
+    adgroup:    'Grupos de Anuncios',
+    keyword:    'Palabras Clave',
+    searchterm: 'Términos de Búsqueda',
+    product:    'Productos Anunciados',
+    target:     'Targets ASIN',
+  };
+
+  const rows = lines.slice(1).map(line => {
+    const cols  = splitLine(line, delim);
+    const g     = (idx) => (idx !== undefined && cols[idx] !== undefined) ? parseEuroNum(cols[idx]) : 0;
+    const s     = (idx) => (idx !== undefined && cols[idx] !== undefined) ? cols[idx].trim() : '';
+
+    const labelVal  = s(m.label) || '';
+    const statusVal = s(m.status);
+
+    if (!labelVal) return null;
+
+    // Filtrar inactivos (salvo search terms que no tienen estado)
+    const isSearchTerm = reportType === 'searchterm';
+    if (!isSearchTerm) {
+      // Activos: ACTIVADA, TARGETING_CLAUSE_STATUS_LIVE, ENABLED, LIVE, AD_GROUP_STATUS_ENABLED
+    // Inactivos: FINALIZADA, PAUSED, DISABLED, ARCHIVED, TARGETING_CLAUSE_STATUS_PAUSED
+    const knownActive = statusVal.toLowerCase().includes('live') ||
+                        statusVal.toLowerCase().includes('activ') ||
+                        statusVal.toLowerCase().includes('enabled');
+    const knownInactive = statusVal.toLowerCase().includes('finaliz') ||
+                          statusVal.toLowerCase().includes('_paused') ||
+                          statusVal.toLowerCase().includes('_disabled') ||
+                          statusVal.toLowerCase().includes('_archived');
+    // Si tiene estado conocido activo → no inactivo; si tiene estado conocido inactivo → inactivo
+    // Si sin estado (search terms) → no inactivo
+    const inactive = knownInactive && !knownActive;
+      if (inactive) return null;
+    }
+
+    return {
+      label:        labelVal,
+      matchType:    s(m.matchType),
+      status:       statusVal,
+      impressions:  g(m.impressions),
+      clicks:       g(m.clicks),
+      spend:        g(m.spend),
+      sales:        g(m.sales),
+      acos:         g(m.acos) * 100,   // ratio → porcentaje
+      cpc:          g(m.cpc),
+      ctr:          g(m.ctr) * 100,    // ratio → porcentaje
+      orders:       g(m.orders),
+      kenp:         g(m.kenp),
+      kenpRoyalties:g(m.kenpRoyalties),
+      convRate:     g(m.convRate),
+      defaultBid:   g(m.defaultBid),
+      numKeywords:  g(m.numKeywords),
+      numProducts:  g(m.numProducts),
+      reportType,
+    };
+  }).filter(Boolean);
+
+  return { rows, reportType, reportLabel: reportLabels[reportType] || reportType, delim };
+}
+
+// ─── BADGES ───────────────────────────────────────────────────────────────────
+function getBadge(realAcos, clicks, reportType, row) {
+  if (reportType === 'searchterm') {
+    const total = row ? (row.sales + row.kenpRoyalties) : 0;
+    const ra    = total > 0 && row ? (row.spend / total * 100) : 999;
+    if (row && row.orders >= 1 && ra <= 40) return '<span class="badge excellent">→ Manual Exacta</span>';
+    if (row && row.orders >= 1 && ra <= 100) return '<span class="badge good">→ Manual (vigilar)</span>';
+    const label = row ? row.label.toLowerCase() : '';
+    const isGratis = label.includes('gratis') || label.includes('free') || label.includes('pdf') || label.includes('torrent');
+    if (row && row.clicks >= 3 && row.orders === 0 && isGratis) return '<span class="badge bad">→ Negativa YA</span>';
+    if (row && row.clicks >= 3 && row.orders === 0) return '<span class="badge bad">→ Negativa</span>';
+    if (row && row.kenp > 50 && row.orders === 0) return '<span class="badge warning">→ Vigilar KENP</span>';
+    return '<span class="badge warning">Observar</span>';
+  }
+  if (clicks === 0) return '<span class="badge warning">Sin datos</span>';
+  if (realAcos <= 0 || realAcos > 900) return '<span class="badge warning">Solo KENP</span>';
+  if (realAcos <= 25) return '<span class="badge excellent">Excelente</span>';
+  if (realAcos <= 40) return '<span class="badge good">Bueno</span>';
+  if (realAcos <= 70) return '<span class="badge warning">Ajustar</span>';
+  return '<span class="badge bad">Crítico</span>';
+}
+
+// ─── RECOMENDACIONES ──────────────────────────────────────────────────────────
+function getRecommendation(row) {
+  const kenpRoy    = row.kenpRoyalties || 0;
+  const totalIncome = row.sales + kenpRoy;
+  const realAcos   = totalIncome > 0 ? (row.spend / totalIncome * 100) : 999;
+  const isAdGroup  = row.reportType === 'adgroup';
+  const isSearchTerm = row.reportType === 'searchterm';
+
+  const kenpNote = kenpRoy > 0
+    ? ` <em style="color:#64748b;font-size:12px;">(+${kenpRoy.toFixed(2)}€ KENP → ACOS real: ${realAcos < 900 ? realAcos.toFixed(1) + '%' : 'solo KENP'})</em>`
+    : '';
+  const bidNote = isAdGroup && row.defaultBid > 0
+    ? ` <em style="color:#64748b;font-size:12px;">Puja actual: ${row.defaultBid.toFixed(2)}€</em>`
+    : '';
+  const matchNote = row.matchType
+    ? ` <span style="color:#64748b;font-size:12px;">[${row.matchType}]</span>`
+    : '';
+
+  // ── SEARCH TERMS ──────────────────────────────────────────────────────────
+  if (isSearchTerm) {
+    const term = row.label.toLowerCase();
+    const isGratis = term.includes('gratis') || term.includes('free') || term.includes('pdf') || term.includes('torrent') || term.includes('descargar');
+
+    if (row.orders >= 1 && realAcos <= 40) {
+      return `🟢 <strong>PROMOVER A MANUAL EXACTA${matchNote}</strong> — Convirtió (${row.orders} compra${row.orders > 1 ? 's' : ''}, ACOS real ${realAcos.toFixed(1)}%)${kenpNote}. Añade a campaña Manual como Coincidencia Exacta con puja ${row.cpc > 0 ? (row.cpc * 1.15).toFixed(2) + '€' : '10-15% sobre CPC actual'}. KDPEasy: los términos ganadores de Auto son el oro de tu cuenta publicitaria.`;
+    }
+    if (row.orders >= 1 && realAcos > 40 && realAcos <= 100) {
+      return `🟡 <strong>PROMOVER CON CAUTELA A MANUAL EXACTA${matchNote}</strong> — Convirtió (ACOS ${realAcos.toFixed(1)}%)${kenpNote}. Pásalo a Manual pero con puja reducida: ${row.cpc > 0 ? (row.cpc * 0.75).toFixed(2) + '€' : 'CPC actual ×0.75'}. Revisa en 14 días.`;
+    }
+    if (row.clicks >= 3 && row.orders === 0 && isGratis) {
+      return `🔴 <strong>NEGATIVA EXACTA URGENTE${matchNote}</strong> — "${row.label}" es tráfico de buscadores de contenido gratuito. ${row.clicks} clics, ${row.spend.toFixed(2)}€ quemados, 0 ingresos. Añadir como negativa exacta hoy. Publisher Champ: "gratis/free/pdf" son las negativs de mayor ROI en todo catálogo de KDP.`;
+    }
+    if (row.clicks >= 3 && row.orders === 0 && totalIncome < 0.1) {
+      return `🔴 <strong>CANDIDATA A NEGATIVA${matchNote}</strong> — ${row.clicks} clics, ${row.spend.toFixed(2)}€, 0 ingresos${kenpNote}. Si el término no es relevante para tu libro, añadir como negativa exacta. Vappingo: con 3+ clics sin conversión en search terms, actúa sin esperar.`;
+    }
+    if (row.clicks >= 1 && row.kenp > 50 && row.orders === 0) {
+      return `⚪ <strong>VIGILAR — interés real sin compra${matchNote}</strong> — ${row.kenp} páginas KENP${kenpNote}. El lector llegó y leyó algo. Observar 7 días más; si sigue sin convertir, valorar negativa.`;
+    }
+    if (row.clicks === 0) return `⚪ <strong>Sin clics aún.</strong> Datos insuficientes.`;
+    return `⚪ <strong>Observar${matchNote}</strong> — ${row.clicks} clic${row.clicks !== 1 ? 's' : ''}, sin conversión. Datos insuficientes. Vappingo: espera mínimo 3-5 clics en search terms antes de decidir.`;
+  }
+
+  // ── CAMPAÑAS / GRUPOS / KEYWORDS ──────────────────────────────────────────
+  if (row.clicks === 0) {
+    if (isAdGroup && row.defaultBid > 0 && row.defaultBid < 0.15)
+      return `⚪ <strong>PUJA DEMASIADO BAJA (${row.defaultBid.toFixed(2)}€)</strong> — No estás entrando en subastas. Sube a mínimo 0.20€ y observa impresiones. Clara de Letropía: sin impresiones no hay aprendizaje posible.`;
+    return `⚪ <strong>SIN ACTIVIDAD</strong> — Revisa pujas, presupuesto diario y targeting.`;
+  }
+
+  if (row.clicks >= 30 && row.orders === 0 && totalIncome < 0.5 && row.spend > 5) {
+    const bidSug = isAdGroup && row.defaultBid > 0 ? ` Reduce puja ${row.defaultBid.toFixed(2)}€ → ${(row.defaultBid * 0.60).toFixed(2)}€.` : '';
+    return `🔴 <strong>REVISAR TARGETING URGENTE</strong> (${row.clicks} clics, ${row.spend.toFixed(2)}€, 0 ingresos)${kenpNote}${bidNote}.${bidSug} Problema de relevancia o página de producto: 1) Revisa search terms y añade negativos. 2) Verifica portada + reseñas. 3) Si todo OK, reduce puja 40% y 14 días más.`;
+  }
+
+  if (realAcos > 100 && row.spend > 8) {
+    const newBid = isAdGroup && row.defaultBid > 0 ? `Baja puja ${row.defaultBid.toFixed(2)}€ → ${(row.defaultBid * 0.60).toFixed(2)}€.` : 'Reduce puja 35-40%.';
+    return `🔴 <strong>REDUCIR PUJA: ${newBid}</strong> (ACOS real ${realAcos < 900 ? realAcos.toFixed(1) + '%' : 'muy alto'})${kenpNote}${bidNote}. Por encima del 100% pagas más de lo que ingresas. Acción inmediata, espera 14 días antes de volver a ajustar.`;
+  }
+
+  if (realAcos > 60 && realAcos <= 100 && row.spend > 5) {
+    const newBid = isAdGroup && row.defaultBid > 0 ? `Baja puja ${row.defaultBid.toFixed(2)}€ → ${(row.defaultBid * 0.72).toFixed(2)}€.` : 'Reduce puja 25-30%.';
+    return `🔴 <strong>${newBid}</strong> (ACOS real ${realAcos.toFixed(1)}%)${kenpNote}${bidNote}. Zona de pérdidas. Activa "Solo Reducir" en pujas dinámicas. Espera 14 días y mide de nuevo.`;
+  }
+
+  if (realAcos > 35 && realAcos <= 60) {
+    const newBid = isAdGroup && row.defaultBid > 0 ? `Baja puja ${row.defaultBid.toFixed(2)}€ → ${(row.defaultBid * 0.83).toFixed(2)}€.` : 'Reduce puja 15-20%.';
+    return `🟡 <strong>AJUSTAR: ${newBid}</strong> (ACOS real ${realAcos.toFixed(1)}%)${kenpNote}${bidNote}. Revisa también palabras negativas — pueden mejorar el ACOS sin tocar la puja. Vappingo: ajuste pequeño, espera 7-14 días.`;
+  }
+
+  if (realAcos <= 25 && realAcos > 0 && row.orders >= 3) {
+    const newBid = isAdGroup && row.defaultBid > 0 ? `Sube puja ${row.defaultBid.toFixed(2)}€ → ${(row.defaultBid * 1.25).toFixed(2)}€ + presupuesto diario +20%.` : 'Sube puja 20-25% + presupuesto diario +20%.';
+    return `🟢 <strong>ESCALAR: ${newBid}</strong> (ACOS real ${realAcos.toFixed(1)}%, ${row.orders} compras)${kenpNote}${bidNote}. Ganadora. KDPEasy: escala cada 7 días. Cambia a pujas dinámicas "Subir y Bajar".`;
+  }
+
+  if (realAcos > 25 && realAcos <= 35 && row.orders >= 2) {
+    return `🟢 <strong>MANTENER y vigilar escalada</strong> (ACOS real ${realAcos.toFixed(1)}%, ${row.orders} compras)${kenpNote}${bidNote}. Zona saludable. Si se mantiene 14 días más, sube puja 10-15%.`;
+  }
+
+  if (realAcos <= 35 && row.orders < 3 && row.clicks >= 20) {
+    return `🟡 <strong>Mantener puja — el problema es la conversión, no el anuncio</strong>${kenpNote}${bidNote}. El anuncio atrae tráfico relevante pero la página no cierra. Acciones: A+ Content, más reseñas, descripción con keywords de volumen.`;
+  }
+
+  if (row.impressions >= 500 && row.ctr < 0.20 && row.clicks < 15) {
+    return `🟡 <strong>PROBLEMA DE PORTADA/RELEVANCIA</strong> (CTR ${row.ctr.toFixed(3)}%, ${row.impressions.toLocaleString()} impresiones)${kenpNote}${bidNote}. KDPEasy: con CTR menor de 0.2% la portada no destaca. Mejorar la portada es más rentable que subir la puja.`;
+  }
+
+  if (row.impressions < 200 && row.clicks < 10) {
+    const newBid = isAdGroup && row.defaultBid > 0 ? `Sube puja ${row.defaultBid.toFixed(2)}€ → ${(row.defaultBid * 1.50).toFixed(2)}€.` : 'Sube puja 30-50%.';
+    return `⚪ <strong>${newBid}</strong> — Pocas impresiones (${row.impressions}), no estás entrando en subastas${bidNote}. Objetivo: superar 1.000 impresiones antes de evaluar.`;
+  }
+
+  if (row.clicks < 30) {
+    return `⚪ <strong>Mantener y observar</strong> (${row.clicks} clics — datos insuficientes)${kenpNote}${bidNote}. Vappingo: mínimo 30-50 clics antes de tomar decisiones. No toques nada.`;
+  }
+
+  return `⚪ <strong>Mantener</strong>. ACOS estable. Revisión en 7 días.${kenpNote}${bidNote}`;
+}
+
+// ─── TIPS DE EXPERTOS ─────────────────────────────────────────────────────────
+const EXPERT_TIPS = [
+  { title: 'Regla de Oro: ACOS vs TACoS', source: 'Bridge Publisher / KDPEasy', tags: ['ACOS', 'TACoS', 'Rentabilidad'], text: 'Un ACOS objetivo saludable está entre 20-35%. Pero OJO: el ACOS solo mide ventas directas. Tu TACoS (Total Advertising Cost of Sale) incluye ventas orgánicas impulsadas por los anuncios. Según KDPEasy, tu ROI real suele ser 30-50% mejor de lo que sugiere el ACOS solo. No mates campañas "frontera" (40-50% ACOS) si están impulsando tu BSR y ventas orgánicas.' },
+  { title: 'Términos de Búsqueda: La mina de oro', source: 'Vappingo / KDPEasy', tags: ['Search Terms', 'Negativos', 'Manual Exacta'], text: 'El reporte de Términos de Búsqueda es el más valioso que tienes. Revísalo cada 7 días. Todo término con 1+ compra y ACOS razonable: pásalo a Manual Exacta. Todo término con 3+ clics y 0 ventas: negativarlo. "libros gratis", "pdf" y similares son negativos automáticos. Publisher Champ estima que este solo proceso reduce el ACOS global un 20-30% en 30 días.' },
+  { title: 'Estrategia de Puja: Empieza Bajo', source: 'Publisher Champ / BookBloom', tags: ['Pujas', 'CPC'], text: 'Amazon siempre sugiere pujas altas ($0.50-$1.00+), pero Publisher Champ recomienda empezar en $0.10-$0.15. En thriller/suspense español necesitarás 0.15-0.35€. Sube 10-20% cada 7-14 días. El 80% de los autores queman presupuesto por pujar alto desde el día 1.' },
+  { title: 'Estructura: Auto → Manual', source: 'Canopy Management / Bridge Publisher', tags: ['Estructura', 'Automatica', 'Manual Exacta'], text: 'Usa campañas Automáticas 2-4 semanas SOLO para recolectar datos. Luego extrae los términos ganadores (1+ venta, ACOS menor de 40%) y muévelos a Manual Exacta con puja 10-20% superior. 60-70% presupuesto a ganadoras, 30-40% a descubrimiento. Pausa cualquier keyword con 30+ clics y 0 ventas.' },
+  { title: 'KENP: El ingreso invisible', source: 'KDPEasy / Bridge Publisher', tags: ['KU', 'KENP', 'Rentabilidad'], text: 'Si tu libro está en Kindle Unlimited, el ACOS del panel de Amazon NO incluye las regalías KENP. Tu ACOS real siempre es mejor. Calcula siempre: Gasto dividido entre (Ventas directas + Regalías KENP). En libros de KU, el ACOS real puede ser 30-50% mejor que el que muestra Amazon.' },
+  { title: 'CTR: La portada lo es todo', source: 'Vappingo / KDPEasy', tags: ['CTR', 'Portada', 'Conversion'], text: 'CTR menor de 0.2% con 500+ impresiones = la portada no destaca. En KDP un CTR mayor de 0.35% es bueno. Vappingo: mejorar la portada + conseguir 10 reseñas reduce tu CPA un 40% sin tocar las pujas. Es la palanca más potente que tienes.' },
+  { title: 'Palabras Negativas: Ahorra 20-30%', source: 'Vappingo / Publisher Champ', tags: ['Negativos', 'Optimizacion'], text: 'Revisa Términos de Búsqueda cada 7 días. Negativas prioritarias: "gratis", "pdf", "descargar", "torrent", géneros incorrectos, cualquier término con 3+ clics y 0 ventas. Publisher Champ: las negativas mejoran el ACOS más que cualquier ajuste de puja.' },
+  { title: 'Competidores ASIN: La táctica avanzada', source: 'BookBloom / Bridge Publisher', tags: ['ASIN', 'Competencia', 'Targeting'], text: 'El targeting por ASIN de competidores es extremadamente eficiente en KDP. Apunta a ASINs de libros con BSR similar al tuyo, misma categoría y precio parecido. Empieza con pujas bajas (0.10-0.15€). Los lectores que ya miran un thriller español son tu target ideal.' },
+  { title: 'Escalamiento: Paciencia y gradualidad', source: 'BookBloom / Bridge Publisher', tags: ['Escalamiento', 'Crecimiento'], text: 'Solo escala con ACOS estable 14-30 días. Aumenta presupuesto 20% cada 30 días, nunca de golpe. Si subes la puja y el ACOS sube: entraste en subastas más caras. Detente. Bridge Publisher bajó el ACOS de un cliente de 78% a 34% en 2 meses respetando esta secuencia: aprender, aislar ganadoras, escalar despacio.' },
+  { title: 'Timing: Cuándo NO lanzar', source: 'Clara de Letropía', tags: ['Timing', 'Estrategia'], text: 'Evita lanzar campañas de aprendizaje en Navidad o Día del Libro: el CPC se dispara. Los mejores meses para aprender son febrero, septiembre y octubre. Presupuesto recomendado para aprender: 30-50 euros/mes. Crea un grupo Top Keywords Oro con solo tus términos probados y pujas más altas.' }
+];
+
+// ─── DRAG & DROP / FILE HANDLING ──────────────────────────────────────────────
+function handleDragOver(e) { e.preventDefault(); document.getElementById('uploadArea').classList.add('dragover'); }
+function handleDragLeave(e) { document.getElementById('uploadArea').classList.remove('dragover'); }
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadArea').classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+}
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) processFile(file);
+}
+function processFile(file) {
+  document.getElementById('fileName').textContent = '📄 ' + file.name;
+  const reader = new FileReader();
+  reader.onload = (e) => { document.getElementById('dataInput').value = e.target.result; };
+  reader.readAsText(file, 'UTF-8');
+}
+
+// ─── RENDER: MÉTRICAS ─────────────────────────────────────────────────────────
+function renderMetrics(rows, reportType, reportLabel) {
+  const totalSpend   = rows.reduce((s, r) => s + r.spend, 0);
+  const totalSales   = rows.reduce((s, r) => s + r.sales, 0);
+  const totalKenpRoy = rows.reduce((s, r) => s + r.kenpRoyalties, 0);
+  const totalIncome  = totalSales + totalKenpRoy;
+  const totalClicks  = rows.reduce((s, r) => s + r.clicks, 0);
+  const totalImp     = rows.reduce((s, r) => s + r.impressions, 0);
+  const totalOrders  = rows.reduce((s, r) => s + r.orders, 0);
+  const totalKenp    = rows.reduce((s, r) => s + r.kenp, 0);
+
+  const realAcos  = totalIncome > 0 ? (totalSpend / totalIncome * 100) : 0;
+  const avgCtr    = totalImp > 0    ? (totalClicks / totalImp * 100)   : 0;
+  const avgCpc    = totalClicks > 0 ? (totalSpend / totalClicks)       : 0;
+  const convRate  = totalClicks > 0 ? (totalOrders / totalClicks * 100): 0;
+  const acosColor = realAcos === 0 ? '#94a3b8' : realAcos <= 35 ? '#34d399' : realAcos <= 70 ? '#fbbf24' : '#f87171';
+
+  const isSearchTerm  = reportType === 'searchterm';
+  const negativaCount = isSearchTerm ? rows.filter(r => r.clicks >= 3 && r.orders === 0 && (r.sales + r.kenpRoyalties) < 0.1).length : 0;
+  const promoverCount = isSearchTerm ? rows.filter(r => r.orders >= 1 && (r.sales + r.kenpRoyalties) > 0 && (r.spend / (r.sales + r.kenpRoyalties) * 100) <= 40).length : 0;
+  const extraMetrics  = isSearchTerm ? `
+    <div class="metric" style="border-color:#f87171"><div class="label">🔴 Candidatas Negativa</div><div class="value" style="color:#f87171">${negativaCount}</div></div>
+    <div class="metric" style="border-color:#34d399"><div class="label">🟢 Promover a Manual</div><div class="value" style="color:#34d399">${promoverCount}</div></div>` : '';
+
+  document.getElementById('metricsGrid').innerHTML = `
+    <div class="metric" style="grid-column:1/-1;background:transparent;border:none;padding:2px 0 6px;">
+      <div class="label" style="font-size:13px;color:#38bdf8;text-align:left;">📊 <strong>${reportLabel}</strong> · ${rows.length} filas activas</div>
+    </div>
+    <div class="metric"><div class="label">Gasto Total</div><div class="value">${totalSpend.toFixed(2)}€</div></div>
+    <div class="metric"><div class="label">Ventas Directas</div><div class="value">${totalSales.toFixed(2)}€</div></div>
+    <div class="metric"><div class="label">Regalías KENP</div><div class="value" style="color:#a78bfa">${totalKenpRoy.toFixed(2)}€</div></div>
+    <div class="metric"><div class="label">Ingresos Totales</div><div class="value" style="color:#34d399">${totalIncome.toFixed(2)}€</div></div>
+    <div class="metric"><div class="label">ACOS Real (c/KENP)</div><div class="value" style="color:${acosColor}">${realAcos > 0 ? realAcos.toFixed(1) + '%' : 'N/A'}</div></div>
+    <div class="metric"><div class="label">CTR Global</div><div class="value">${avgCtr.toFixed(3)}%</div></div>
+    <div class="metric"><div class="label">CPC Promedio</div><div class="value">${avgCpc.toFixed(2)}€</div></div>
+    <div class="metric"><div class="label">Conv. Clics→Compra</div><div class="value">${convRate.toFixed(1)}%</div></div>
+    <div class="metric"><div class="label">Compras</div><div class="value">${totalOrders}</div></div>
+    <div class="metric"><div class="label">KENP Leídas</div><div class="value" style="color:#a78bfa">${totalKenp.toLocaleString()}</div></div>
+    <div class="metric"><div class="label">Clics Totales</div><div class="value">${totalClicks}</div></div>
+    <div class="metric"><div class="label">Impresiones</div><div class="value">${totalImp.toLocaleString()}</div></div>
+    ${extraMetrics}
+  `;
+}
+
+// ─── RENDER: TABLA ─────────────────────────────────────────────────────────────
+function renderTable(rows, reportType) {
+  // Para targets con muchas filas (>50), mostrar primero los que tienen actividad
+  const hasActivity  = rows.filter(r => r.clicks > 0 || r.spend > 0);
+  const noActivity   = rows.filter(r => r.clicks === 0 && r.spend === 0 && r.impressions >= 100);
+  const irrelevant   = rows.filter(r => r.clicks === 0 && r.spend === 0 && r.impressions < 100);
+  const sorted       = [
+    ...hasActivity.sort((a, b) => b.spend - a.spend || b.clicks - a.clicks),
+    ...noActivity.sort((a, b) => b.impressions - a.impressions),
+    // Excluir los de 0 imp 0 clics 0 gasto — no aportan nada
+  ];
+  const isAdGroup    = reportType === 'adgroup';
+  const isSearchTerm = reportType === 'searchterm';
+
+  const col1   = isSearchTerm ? 'Término de Búsqueda' : isAdGroup ? 'Grupo de Anuncios' :
+                 reportType === 'keyword' ? 'Palabra Clave' : reportType === 'product' ? 'ASIN Producto' :
+                 reportType === 'target' ? 'Target' : 'Campaña';
+  const isTarget    = reportType === 'target';
+  const extraTh = isAdGroup ? '<th>Puja</th><th>KWs</th>' : isSearchTerm ? '<th>Match</th>' : isTarget ? '<th>Puja</th>' : '';
+
+  let html = `<table><thead><tr>
+    <th>${col1}</th><th>Clics</th><th>Imp.</th><th>Gasto</th>
+    <th>Ventas</th><th>KENP €</th><th>Compras</th><th>ACOS real</th><th>CPC</th>${extraTh}<th>Acción</th>
+  </tr></thead><tbody>`;
+
+  sorted.forEach(r => {
+    const total  = r.sales + r.kenpRoyalties;
+    const ra     = total > 0 ? (r.spend / total * 100) : 0;
+    const extraTd = isAdGroup
+      ? `<td>${r.defaultBid > 0 ? r.defaultBid.toFixed(2) + '€' : '—'}</td><td>${r.numKeywords || '—'}</td>`
+      : isSearchTerm ? `<td style="color:#94a3b8;font-size:11px">${r.matchType || '—'}</td>`
+      : isTarget ? `<td>${r.defaultBid > 0 ? r.defaultBid.toFixed(2) + '€' : '—'}</td>` : '';
+
+    html += `<tr>
+      <td><strong style="word-break:break-word">${r.label}</strong></td>
+      <td>${r.clicks}</td>
+      <td>${r.impressions.toLocaleString()}</td>
+      <td>${r.spend.toFixed(2)}€</td>
+      <td>${r.sales.toFixed(2)}€</td>
+      <td style="color:#a78bfa">${r.kenpRoyalties > 0 ? r.kenpRoyalties.toFixed(2) + '€' : '—'}</td>
+      <td>${r.orders}</td>
+      <td>${ra > 0 ? ra.toFixed(1) + '%' : '—'}</td>
+      <td>${r.cpc > 0 ? r.cpc.toFixed(2) + '€' : '—'}</td>
+      ${extraTd}
+      <td>${getBadge(ra, r.clicks, reportType, r)}</td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('keywordsTable').innerHTML = html;
+}
+
+// ─── RENDER: RECOMENDACIONES ──────────────────────────────────────────────────
+function renderRecommendations(rows, reportType) {
+  const isSearchTerm = reportType === 'searchterm';
+  let sorted;
+  if (isSearchTerm) {
+    sorted = [...rows]
+      .filter(r => r.clicks >= 1 || r.orders >= 1 || r.kenp > 20)
+      .sort((a, b) => {
+        const score = r => r.orders >= 1 ? 3 : (r.clicks >= 3 && r.orders === 0) ? 2 : r.kenp > 50 ? 1 : 0;
+        return score(b) - score(a) || b.spend - a.spend;
+      });
+  } else {
+    sorted = [...rows].filter(r => r.clicks > 0 || r.spend > 0 || r.kenp > 20).sort((a, b) => b.spend - a.spend || b.clicks - a.clicks);
+  }
+
+  const html = sorted.map(r => {
+    const matchLabel = r.matchType ? ` <span style="color:#64748b;font-size:11px">[${r.matchType}]</span>` : '';
+    return `<div class="recommendation"><h3>📌 ${r.label}${matchLabel}</h3><p>${getRecommendation(r)}</p></div>`;
+  }).join('');
+
+  document.getElementById('recommendations').innerHTML = html ||
+    '<p style="color:#94a3b8;padding:16px;">No hay filas con actividad suficiente para recomendaciones. Verifica el formato del CSV.</p>';
+}
+
+// ─── RENDER: TIPS ─────────────────────────────────────────────────────────────
+function renderTips(reportType) {
+  const priority = reportType === 'searchterm' ? ['Search Terms', 'Negativos', 'Manual Exacta', 'KENP'] :
+                   reportType === 'adgroup'    ? ['Pujas', 'ACOS', 'Escalamiento'] : [];
+  const sorted = [...EXPERT_TIPS].sort((a, b) => {
+    const am = a.tags.some(t => priority.some(p => t.includes(p)));
+    const bm = b.tags.some(t => priority.some(p => t.includes(p)));
+    return bm - am;
+  });
+  document.getElementById('tips').innerHTML = sorted.map(t => `
+    <div class="tip">
+      <strong>🎯 ${t.title}</strong>
+      <p>${t.text}</p>
+      <div class="expert-source">Fuente: ${t.source}</div>
+      <div style="margin-top:6px">${t.tags.map(tag => `<span class="tag">${tag}</span>`).join('')}</div>
+    </div>`).join('');
+}
+
+// ─── ANALYZE ──────────────────────────────────────────────────────────────────
+function analyze() {
+  const text = document.getElementById('dataInput').value;
+  if (!text.trim()) { alert('Por favor pega los datos o sube un archivo CSV'); return; }
+
+  document.getElementById('loading').classList.remove('hidden');
+  document.getElementById('results').classList.add('hidden');
+
+  setTimeout(() => {
+    const parsed      = parseData(text);
+    const rows        = parsed ? parsed.rows        : [];
+    const reportType  = parsed ? parsed.reportType  : 'desconocido';
+    const reportLabel = parsed ? parsed.reportLabel : 'Desconocido';
+    const delim       = parsed ? parsed.delim       : '\t';
+
+    const debugLines = text.trim().split(/\r?\n/);
+    const delimName  = delim === '\t' ? 'tabulador' : delim === ';' ? 'punto y coma' : 'coma';
+    document.getElementById('debugInfo').innerHTML = `
+      <strong style="color:#38bdf8">Tipo detectado:</strong> ${reportLabel} &nbsp;|&nbsp;
+      <strong style="color:#38bdf8">Delimitador:</strong> ${delimName} &nbsp;|&nbsp;
+      <strong style="color:#38bdf8">Líneas:</strong> ${debugLines.length} &nbsp;|&nbsp;
+      <strong style="color:#38bdf8">Filas parseadas:</strong> ${rows.length}<br>
+      <strong style="color:#38bdf8">Cabeceras:</strong> ${debugLines[0].split(delim).join(' | ')}
+    `;
+    document.getElementById('debugCard').style.display = rows.length > 0 ? 'none' : 'block';
+
+    if (!rows.length) {
+      alert('No se pudieron parsear datos. Mira el panel de diagnóstico abajo.');
+      document.getElementById('debugCard').style.display = 'block';
+      document.getElementById('loading').classList.add('hidden');
+      document.getElementById('results').classList.remove('hidden');
+      return;
+    }
+
+    renderMetrics(rows, reportType, reportLabel);
+    renderTable(rows, reportType);
+    renderRecommendations(rows, reportType);
+    renderTips(reportType);
+
+    document.getElementById('loading').classList.add('hidden');
+    document.getElementById('results').classList.remove('hidden');
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+  }, 500);
+}
+
+</script>
+</body>
+</html>
